@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import type { Story } from "./hn";
 
 export const db = new Database("hn-bot.db");
 
@@ -19,3 +20,28 @@ export const setupDb = () => {
     )
   `);
 };
+
+export function isStorySeen(id: number): boolean {
+  const row = db.query("SELECT id FROM seen_stories WHERE id = ?").get(id);
+  return row !== null;
+}
+export function markStorySeen(story: {
+  id: number;
+  title: string;
+  url: string;
+  score: number;
+}) {
+  db.run(
+    "INSERT INTO seen_stories (id, title, url, score) VALUES (?, ?, ?, ?)",
+    [story.id, story.title, story.url, story.score],
+  );
+}
+export function getUnseenStories(stories: Story[]) {
+  return stories.filter((s) => !isStorySeen(s.id));
+}
+export function getSeenCount(): number {
+  const row = db.query("SELECT COUNT(*) as count FROM seen_stories").get() as {
+    count: number;
+  };
+  return row.count;
+}
