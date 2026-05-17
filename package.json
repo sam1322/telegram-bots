@@ -1,0 +1,17 @@
+{
+  "name": "hacker-news-bot",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "axios": "^1.16.1",
+    "croner": "^10.0.1",
+    "telegraf": "^4.16.3"
+  }
+}
