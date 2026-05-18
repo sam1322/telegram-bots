@@ -1,12 +1,26 @@
 import { Telegraf } from "telegraf";
-import { BOT_TOKEN, STORIES_PER_SEND } from "./config";
-import { getUnseenStories, markStorySeen, setupDb } from "./db";
+import {
+  BOT_TOKEN,
+  CRON_SCHEDULE,
+  MIN_SCORE,
+  STORIES_PER_SEND,
+} from "./config";
+import {
+  clearSeenHistory,
+  getSeenCount,
+  getUnseenStories,
+  markStorySeen,
+  setupDb,
+} from "./db";
 import { formatDigest, formatEmpty } from "./formatter";
-import { getTopStories } from "./hn";
+import { getHotStories, getTopStories, searchStories } from "./hn";
+import setupScheduler from "./scheduler";
 
 setupDb();
 
-const bot = new Telegraf(BOT_TOKEN || "");
+export const bot = new Telegraf(BOT_TOKEN || "");
+setupScheduler(bot);
+console.log("starting the bot");
 
 bot.start((ctx) => {
   ctx.reply(
@@ -29,6 +43,48 @@ bot.command("top", async (ctx) => {
     ctx.reply("Something went wrong fetching stories.");
     console.error(err);
   }
+});
+
+bot.command("hot", async (ctx) => {
+  try {
+    const stories = await getHotStories(MIN_SCORE, STORIES_PER_SEND);
+    // const unseen = getUnseenStories(stories);
+    const unseen = stories;
+    // if (unseen.length === 0) {
+    //   return ctx.reply(formatEmpty());
+    // }
+
+    // unseen.forEach(markStorySeen);
+    ctx.reply(formatDigest(unseen), { parse_mode: "Markdown" });
+  } catch (err) {
+    ctx.reply("Something went wrong fetching stories.");
+    console.error(err);
+  }
+});
+
+bot.command("search", async (ctx) => {
+  const query = ctx.message.text.split(" ").slice(1).join(" ");
+  if (!query) return ctx.reply("Usage: /search <topic>");
+  try {
+    const stories = await searchStories(query, STORIES_PER_SEND);
+    ctx.reply(formatDigest(stories), { parse_mode: "Markdown" });
+  } catch (err) {
+    ctx.reply("Something went wrong fetching stories.");
+    console.error(err);
+  }
+});
+
+bot.command("reset", (ctx) => {
+  clearSeenHistory();
+  ctx.reply("✅ History cleared. Next /top will show fresh stories.");
+});
+
+bot.command("stats", (ctx) => {
+  ctx.reply(`Seen stories: ${getSeenCount()}`);
+});
+
+bot.command("schedule", (ctx) => {
+  ctx.reply(`Daily digest runs at: ${CRON_SCHEDULE}`);
 });
 
 bot.launch();

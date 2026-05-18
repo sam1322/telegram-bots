@@ -25,6 +25,7 @@ export function isStorySeen(id: number): boolean {
   const row = db.query("SELECT id FROM seen_stories WHERE id = ?").get(id);
   return row !== null;
 }
+
 export function markStorySeen(story: {
   id: number;
   title: string;
@@ -36,12 +37,18 @@ export function markStorySeen(story: {
     [story.id, story.title, story.url, story.score],
   );
 }
+
 export function getUnseenStories(stories: Story[]) {
   return stories.filter((s) => !isStorySeen(s.id));
 }
+
 export function getSeenCount(): number {
   const row = db.query("SELECT COUNT(*) as count FROM seen_stories").get() as {
     count: number;
   };
   return row.count;
+}
+
+export function clearSeenHistory() {
+  db.run("DELETE FROM seen_stories");
 }
